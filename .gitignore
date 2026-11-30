@@ -1,0 +1,10 @@
+# python
+__pycache__/
+*.egg-info/
+.pytest_cache/
+
+# editors and local environments
+.DS_Store
+.vscode/
+.conda/
+settings.json

@@ -1,0 +1,11 @@
+python 3.14.6 macOS-27.2.1-arm64-arm-64bit-Mach-O
+pyarts3 3.0.0dev10
+artsfax 0.2.0
+numpy 2.4.6
+scipy 1.18.0
+xarray 2026.7.0
+matplotlib 3.11.1
+netCDF4 1.7.4
+pyrte_rrtmgp ?
+PIL 12.3.0
+rtlab (moist adiabats): metpy 1.7.1 typhon 0.10.0 numpy 2.3.3 xarray 2025.10.1
