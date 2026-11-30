@@ -55,8 +55,6 @@ sections of `paper_figures.py` follow the same numbering and order.
   (e.g. `CO2-CKDMT252`, `H2O-SelfContCKDMT430`), collision-induced absorption and the halocarbon
   cross sections (XFIT).
 - **artsfax** (the FAX gas optics package), https://github.com/ravikiran-hegde/fax
-  (version 0.2.0). Its `data/` folder is not needed by `paper_figures.py`: the trained models are
-  in `data/fax_models/`, and FAX carries its MT_CKD 4.3 continuum coefficients inside them.
 - **Python** 3.14 with numpy, scipy, xarray, netCDF4 and matplotlib; exact versions in
   `environment/versions.txt` and `environment/conda-pyarts-latest.yml`.
 
