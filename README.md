@@ -23,7 +23,6 @@ This writes all figures to `figures/` as PDF and PNG.
 | `data/fax_models/` | trained FAX gas optics: 1e5-frequency LW and SW models, and the two 5 cm-1 zoom models (720-725 and 5200-5205 cm-1, 10001 points) |
 | `data/states/` | atmospheric states: RFMIP (100 columns, 18 experiments) and the moist adiabats (Ts 280-330 K, 1x and 2x CO2) |
 | `data/fluxes/` | broadband fluxes from ARTS line by line and from FAX, both through the same RTE pipeline: RFMIP experiments 0-2 and the moist adiabats |
-| `data/SHA256SUMS` | checksums of the data files |
 | `provenance/` | the scripts that made the flux and state products |
 | `environment/` | conda environment exports, pip freeze, package versions |
 
@@ -74,7 +73,7 @@ sections of `paper_figures.py` follow the same numbering and order.
   `examples/rte_example.py` pipeline (RTE solver, trapezoid weights on the 1e5-point grids, July 2008
   solar spectrum, Stamnes Rayleigh) with either the trained FAX models or ARTS line by line on the
   same species and tags. Set `ARTSFAX` to the artsfax checkout; it reads the FAX models from
-  `$ARTSFAX/data/ff`, identical to `data/fax_models/` (see `data/SHA256SUMS`).
+  `$ARTSFAX/data/ff`, identical to `data/fax_models/`.
   - ARTS fluxes: computed with `provenance/cluster/arts_rte_array.sh`
     (SLURM array, one node per 8 columns, 8 processes x 16 threads), joined with
     `provenance/cluster/join_arts_rte.py`; tested first with `provenance/cluster/test_case.sh` /

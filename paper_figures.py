@@ -645,7 +645,7 @@ for i, (band, is_zoom) in enumerate(panels):
         for ax in (ax_data, ax_resid):
             ax.set_facecolor("0.95")
     else:
-        log_errors.append(log_error.ravel())
+        log_errors.append(log_error)
         for ax in (ax_data, ax_resid):
             ax.axvspan(*zoom, color="0.85", zorder=0)
     ax_resid.axhline(0, color="0.7", lw=1, zorder=1)
@@ -673,7 +673,11 @@ resid_axes[0].yaxis.set_major_locator(ticker.MaxNLocator(nbins=4))
 fig.supxlabel(NU_LABEL, x=0.47, y=0.01)
 fig.align_ylabels(data_axes[:1] + resid_axes[:1])
 
-log_errors = np.concatenate(log_errors)
+log_errors = np.concatenate(log_errors, axis=1)
+for state, e in zip(STATES, log_errors):
+    print(f"Fig 4 {state}: |log10 error| <= 0.05 for {np.mean(np.abs(e) <= 0.05):.0%}, "
+          f"< -1 for {np.mean(e < -1):.1%}, median {np.median(e):+.3f}")
+log_errors = log_errors.ravel()
 iqr = np.subtract(*np.percentile(log_errors, [75, 25]))
 grid = np.linspace(log_errors.min(), log_errors.max(), 300)
 density = gaussian_kde(log_errors, bw_method=max(0.2 * iqr, 1e-3) / log_errors.std())(
@@ -775,6 +779,18 @@ def error_profile(ax, error, p, p_edges):
     return mesh
 
 
+def profile_stats(name, error, p, unit):
+    """Print where the bias and RMS error peak, over all levels and below 10 and 100 hPa."""
+    keep = p.mean(0) > P_TOP
+    e, p = error[:, keep], p.mean(0)[keep] / 100
+    bias, rms = e.mean(0), np.sqrt((e**2).mean(0))
+    for label, m in (("all", p > 0), ("p > 10 hPa", p > 10), ("p > 100 hPa", p > 100)):
+        i, j = np.argmax(rms * m), np.argmax(np.abs(bias) * m)
+        print(f"{name} {label}: max RMS {rms[i]:.3f} at {p[i]:.3g} hPa, max |bias| {bias[j]:+.3f} at {p[j]:.3g} hPa, "
+              f"max |error| {np.abs(e[:, m]).max():.3f} {unit}")
+    print(f"{name} top / surface: bias {bias[0]:+.3f} / {bias[-1]:+.3f}, RMS {rms[0]:.3f} / {rms[-1]:.3f} {unit}")
+
+
 # %% RFMIP fluxes, variant x column x level, top level first
 atm = xr.open_dataset(CASES["rfmip"])
 p_level = atm["pres_level"].transpose("col", "level").values
@@ -796,6 +812,7 @@ error_panels = [
 ]
 fig, axes = plt.subplots(1, 3, figsize=(11.5, 4.6), sharey=True)
 for ax, letter, (title, error) in zip(axes, "abc", error_panels):
+    profile_stats(f"Fig 5{letter}", error, p_level, "W m-2")
     mesh = error_profile(ax, error, p_level, p_edges_level)
     ax.set_title(f"{title} / {FLUX_UNIT}", fontsize="medium")
     panel_label(ax, letter, y=0.06)
@@ -814,6 +831,9 @@ for j, band in enumerate(FLUX_BANDS):
     )
     axes[2 * j].plot(values.mean(0), p_mean, color="k", lw=1.6)
     axes[2 * j].set_xlabel("ARTS")
+    print(f"Fig 6 {band} ARTS mean heating: {values.mean(0)[np.argmin(np.abs(p_mean - 1))]:.1f} near 1 hPa, "
+          f"{values.mean(0)[0]:.1f} at {p_mean[0]:.2g} hPa K day-1")
+    profile_stats(f"Fig 6 {band} heating", heating["fax"][band] - reference, p_layer, "K day-1")
     mesh_error = error_profile(axes[2 * j + 1], heating["fax"][band] - reference, p_layer, p_edges_layer)
     axes[2 * j].set_title(f"{FLUX_BANDS[band]} heating rate / {HEATING_UNIT}", fontsize="medium", x=1.1)
     for k in range(2):
@@ -918,6 +938,9 @@ for sp in SPECIES:
         _, index, size = np.unique(window, return_inverse=True, return_counts=True)
         window_mean = np.bincount(index, n_neighbours) / size
         quartiles.append(np.percentile(window_mean[index], [25, 75]))
+    mean = np.array(mean_neighbours)
+    print(f"Fig B1 {sp}: mean neighbours {mean[p_iso < 10e2].min():.2f}-{mean[p_iso < 10e2].max():.2f} below 10 hPa, "
+          f"reaches 1 at {10 ** np.interp(0, np.log10(mean), np.log10(p_iso / 100), right=np.nan):.3g} hPa")
     low, high = np.maximum(np.array(quartiles).T, 0.03)
     ax.fill_betweenx(p_iso / 100, low, high, color=SPECIES_COLORS[sp], alpha=0.15, lw=0)
     ax.plot(
@@ -979,6 +1002,13 @@ for sp in SPECIES:
         log_distance[sp][j] = np.log10(
             np.abs(nu_all - lines_sp.nu0[dominant]) / half_width[dominant]
         )
+
+for j, state in enumerate(STATES):
+    e, d = (np.concatenate([v[sp][j] for sp in SPECIES]) for v in (log_error, log_distance))
+    for region, m in (("core", d < 0), ("near wing", (d >= 0) & (d < 1)), ("far wing", d >= 1)):
+        m &= np.isfinite(e)
+        print(f"Fig D1 {state} {region}: median {np.median(e[m]):+.3f}, "
+              f"5-95% {np.percentile(e[m], 5):+.3f} to {np.percentile(e[m], 95):+.3f}")
 
 rows = [
     (
@@ -1080,5 +1110,11 @@ for ax, letter, (title, (func, unit)) in zip(axes, "abc", quantities.items()):
     panel_label(ax, letter, x=-0.2, y=1.12)
 axes[1].legend(loc="lower right")
 save(fig, "moist_adiabat_forcing_feedback.png")
+for name, (func, _) in zip(("F2x", "lambda", "ECS"), quantities.values()):
+    diff = func(toa["fax"]) - func(toa["arts"])
+    i = np.argmax(np.abs(diff))
+    print(f"Fig E1 {name}: max |FAX - ARTS| {diff[i]:+.3f} at Ts {Ts[i]:g} K")
+ecs = quantities["Equilibrium climate sensitivity"][0](toa["arts"])
+print(f"Fig E1 ARTS ECS max {ecs.max():.2f} K at Ts {Ts[ecs.argmax()]:g} K")
 
 # %%
